@@ -1,0 +1,125 @@
+---
+# General settings for all jails (jail.d/00-ansible-defaults.local)
+fail2ban_ignoreip: []
+# fail2ban_ignoreip:
+#   - 192.0.2.0/24
+#   - 2001:db8::/32
+
+fail2ban_bantime: 1h
+fail2ban_findtime: 10m
+fail2ban_maxretry: 5
+
+# Used for jails that match obviously malicious requests (scans, exploits)
+fail2ban_bantime_malicious: 10h
+
+fail2ban_banaction: ufw
+fail2ban_banaction_allports: ufw
+
+# Fail if ufw is used as banaction but not active
+fail2ban_ufw_check: true
+
+# Log files, as list or glob, e.g. "/var/log/vhosts/*/access.log"
+fail2ban_nginx_access_logs:
+  - /var/log/nginx/access.log
+fail2ban_nginx_error_logs:
+  - /var/log/nginx/error.log
+
+# sshd (jail.d/ansible-sshd.local, filter.d/sshd.local)
+fail2ban_sshd_enabled: true
+fail2ban_sshd_jails:
+  sshd:
+    enabled: true
+    port: ssh
+    backend: systemd
+    mode: normal
+
+# Repeat offenders (jail.d/ansible-recidive.local)
+fail2ban_recidive_enabled: true
+fail2ban_recidive_jails:
+  recidive:
+    enabled: true
+    logpath: /var/log/fail2ban.log
+    backend: auto
+    banaction: "%(banaction_allports)s"
+    bantime: 1w
+    findtime: 1d
+    maxretry: 3
+
+# nginx (jail.d/ansible-nginx.local)
+fail2ban_nginx_enabled: true
+fail2ban_nginx_jails:
+  nginx-http-auth:
+    enabled: true
+    port: http,https
+    backend: auto
+    logpath: "{{ fail2ban_nginx_error_logs }}"
+    maxretry: 3
+  nginx-bad-request:
+    enabled: true
+    port: http,https
+    backend: auto
+    logpath: "{{ fail2ban_nginx_access_logs }}"
+  nginx-botsearch:
+    enabled: true
+    port: http,https
+    backend: auto
+    logpath: "{{ [fail2ban_nginx_access_logs, fail2ban_nginx_error_logs] | flatten }}"
+    maxretry: 1
+    bantime: "{{ fail2ban_bantime_malicious }}"
+  # needs limit_req in nginx
+  nginx-limit-req:
+    enabled: false
+    port: http,https
+    backend: auto
+    logpath: "{{ fail2ban_nginx_error_logs }}"
+  # needs deny rules in nginx
+  nginx-forbidden:
+    enabled: false
+    port: http,https
+    backend: auto
+    logpath: "{{ fail2ban_nginx_error_logs }}"
+
+# Generic vulnerability scans: hidden files, backups, web shells, path traversal
+# (jail.d/ansible-scanner.local, filter.d/nginx-scanner.conf)
+fail2ban_scanner_enabled: true
+fail2ban_scanner_jails:
+  nginx-scanner:
+    enabled: true
+    port: http,https
+    backend: auto
+    logpath: "{{ fail2ban_nginx_access_logs }}"
+    maxretry: 1
+    bantime: "{{ fail2ban_bantime_malicious }}"
+
+# PHP (jail.d/ansible-php.local)
+fail2ban_php_enabled: true
+fail2ban_php_jails:
+  php-url-fopen:
+    enabled: true
+    port: http,https
+    backend: auto
+    logpath: "{{ fail2ban_nginx_access_logs }}"
+    maxretry: 1
+    bantime: "{{ fail2ban_bantime_malicious }}"
+
+# WordPress requests, only for hosts without WordPress
+# (jail.d/ansible-wordpress.local, filter.d/wordpress-probe.conf)
+fail2ban_wordpress_enabled: true
+fail2ban_wordpress_jails:
+  wordpress-probe:
+    enabled: true
+    port: http,https
+    backend: auto
+    logpath: "{{ fail2ban_nginx_access_logs }}"
+    maxretry: 1
+    bantime: "{{ fail2ban_bantime_malicious }}"
+
+# Own jails (jail.d/ansible-custom.local), same format as above
+fail2ban_custom_jails: {}
+
+# Local folder with own filter files (*.conf, *.local), copied to filter.d
+fail2ban_local_filter_path: ""
+
+fail2ban_uninstall: false
+fail2ban_autoremove: true
+fail2ban_purge: true

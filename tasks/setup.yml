@@ -1,0 +1,141 @@
+---
+- name: Check ufw status
+  when:
+    - fail2ban_ufw_check
+    - fail2ban_banaction is match('ufw')
+  become: true
+  ansible.builtin.command:
+    cmd: "{{ fail2ban_ufw_bin }} status"
+  register: fail2ban_ufw_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Fail if ufw is not active
+  when:
+    - fail2ban_ufw_check
+    - fail2ban_banaction is match('ufw')
+    - >-
+      fail2ban_ufw_status.rc != 0 or
+      'Status: active' not in fail2ban_ufw_status.stdout
+  ansible.builtin.fail:
+    msg: >
+      fail2ban_banaction is set to ufw, but ufw is not installed or not active.
+      Bans would have no effect. Enable ufw first or set fail2ban_ufw_check to false.
+
+- name: Collect log paths of enabled jails
+  ansible.builtin.set_fact:
+    fail2ban_file_jails: >-
+      {%- set result = [] -%}
+      {%- for jail_set in fail2ban_jail_sets if jail_set.enabled | bool -%}
+      {%- for jail_name, jail_options in jail_set.jails.items()
+          if (jail_options.enabled | default(false) | bool)
+          and jail_options.logpath is defined
+          and not (jail_options.backend | default('auto')).startswith('systemd') -%}
+      {%- set _ = result.append({'name': jail_name, 'logpath': [jail_options.logpath] | flatten}) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ result }}
+
+- name: Check that log files of enabled jails exist
+  become: true
+  ansible.builtin.shell:
+    cmd: 'for f in {{ item.logpath | join(" ") }}; do [ -e "$f" ] && exit 0; done; exit 1'
+  register: fail2ban_log_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  loop: "{{ fail2ban_file_jails }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Fail if log files are missing
+  when: fail2ban_log_check.results | selectattr('rc', 'ne', 0) | list | length > 0
+  ansible.builtin.fail:
+    msg: >
+      No log file found for jails
+      {{ fail2ban_log_check.results | selectattr('rc', 'ne', 0) | map(attribute='item.name') | join(', ') }}.
+      fail2ban would not start. Set the log paths or disable these jails.
+
+- name: Copy defaults
+  become: true
+  ansible.builtin.template:
+    src: defaults.local.j2
+    dest: "{{ fail2ban_config_path }}/jail.d/00-ansible-defaults.local"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload fail2ban
+
+- name: Copy filters of enabled jail sets
+  when: item.0.enabled | bool
+  become: true
+  ansible.builtin.copy:
+    src: "filter.d/{{ item.1 }}"
+    dest: "{{ fail2ban_config_path }}/filter.d/{{ item.1 }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ fail2ban_jail_sets | subelements('filters') }}"
+  loop_control:
+    label: "{{ item.1 }}"
+  notify: reload fail2ban
+
+- name: Remove filters of disabled jail sets
+  when: not item.0.enabled | bool
+  become: true
+  ansible.builtin.file:
+    path: "{{ fail2ban_config_path }}/filter.d/{{ item.1 }}"
+    state: absent
+  loop: "{{ fail2ban_jail_sets | subelements('filters') }}"
+  loop_control:
+    label: "{{ item.1 }}"
+  notify: reload fail2ban
+
+- name: Copy local filters
+  when: fail2ban_local_filter_path | length > 0
+  become: true
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ fail2ban_config_path }}/filter.d/{{ item | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: >-
+    {{ query('ansible.builtin.fileglob',
+             fail2ban_local_filter_path ~ '/*.conf',
+             fail2ban_local_filter_path ~ '/*.local')
+       if fail2ban_local_filter_path | length > 0 else [] }}
+  notify: reload fail2ban
+
+- name: Copy jails of enabled jail sets
+  when: item.enabled | bool
+  become: true
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: "{{ fail2ban_config_path }}/jail.d/ansible-{{ item.name }}.local"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ fail2ban_jail_sets }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: reload fail2ban
+
+- name: Remove jails of disabled jail sets
+  when: not item.enabled | bool
+  become: true
+  ansible.builtin.file:
+    path: "{{ fail2ban_config_path }}/jail.d/ansible-{{ item.name }}.local"
+    state: absent
+  loop: "{{ fail2ban_jail_sets }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: reload fail2ban
+
+- name: Ensure that fail2ban is enabled and started
+  become: true
+  ansible.builtin.service:
+    name: fail2ban
+    enabled: true
+    state: started

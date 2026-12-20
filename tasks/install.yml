@@ -1,0 +1,8 @@
+---
+- name: Ensure that packages are installed
+  become: true
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    update_cache: true
+    state: present
+  loop: "{{ fail2ban_packages }}"

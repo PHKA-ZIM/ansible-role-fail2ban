@@ -1,0 +1,7 @@
+# Managed by ansible
+# OpenSSH >= 9.8 (Debian 13) logs from sshd-session, Debian names the unit ssh.service
+[DEFAULT]
+_daemon = sshd(?:-session)?
+
+[Definition]
+journalmatch = _SYSTEMD_UNIT=ssh.service + _SYSTEMD_UNIT=sshd.service + _COMM=sshd + _COMM=sshd-session

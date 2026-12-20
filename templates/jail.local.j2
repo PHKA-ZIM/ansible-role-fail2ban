@@ -1,0 +1,14 @@
+# Managed by ansible
+{% for jail_name, jail_options in item.jails.items() %}
+
+[{{ jail_name }}]
+{% for key, value in jail_options.items() %}
+{% if value is iterable and value is not string and value is not mapping %}
+{{ key }} = {{ value | join('\n' ~ (' ' * (key | length + 3))) }}
+{% elif value is boolean %}
+{{ key }} = {{ value | string | lower }}
+{% else %}
+{{ key }} = {{ value }}
+{% endif %}
+{% endfor %}
+{% endfor %}

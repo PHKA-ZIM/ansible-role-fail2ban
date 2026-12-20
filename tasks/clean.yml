@@ -1,0 +1,31 @@
+---
+- name: Unban all banned ips
+  become: true
+  ansible.builtin.command:
+    cmd: "{{ fail2ban_client_bin }} unban --all"
+    removes: "{{ fail2ban_client_bin }}"
+  failed_when: false
+
+- name: Remove jails
+  become: true
+  ansible.builtin.file:
+    path: "{{ fail2ban_config_path }}/jail.d/ansible-{{ item.name }}.local"
+    state: absent
+  loop: "{{ fail2ban_jail_sets }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Remove defaults
+  become: true
+  ansible.builtin.file:
+    path: "{{ fail2ban_config_path }}/jail.d/00-ansible-defaults.local"
+    state: absent
+
+- name: Remove filters
+  become: true
+  ansible.builtin.file:
+    path: "{{ fail2ban_config_path }}/filter.d/{{ item.1 }}"
+    state: absent
+  loop: "{{ fail2ban_jail_sets | subelements('filters') }}"
+  loop_control:
+    label: "{{ item.1 }}"

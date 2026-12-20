@@ -1,0 +1,18 @@
+---
+- name: Install fail2ban
+  when: fail2ban_uninstall == false
+  block:
+    - name: Install
+      ansible.builtin.include_tasks: install.yml
+
+    - name: Setup
+      ansible.builtin.include_tasks: setup.yml
+
+- name: Uninstall fail2ban
+  when: fail2ban_uninstall == true
+  block:
+    - name: Clean
+      ansible.builtin.include_tasks: clean.yml
+
+    - name: Uninstall
+      ansible.builtin.include_tasks: uninstall.yml

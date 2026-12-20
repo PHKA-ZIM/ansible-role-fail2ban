@@ -1,0 +1,41 @@
+---
+fail2ban_packages:
+  - fail2ban
+  - python3-systemd
+
+fail2ban_config_path: /etc/fail2ban
+fail2ban_client_bin: /usr/bin/fail2ban-client
+fail2ban_ufw_bin: /usr/sbin/ufw
+
+fail2ban_jail_sets:
+  - name: sshd
+    enabled: "{{ fail2ban_sshd_enabled }}"
+    jails: "{{ fail2ban_sshd_jails }}"
+    filters:
+      - sshd.local
+  - name: recidive
+    enabled: "{{ fail2ban_recidive_enabled }}"
+    jails: "{{ fail2ban_recidive_jails }}"
+    filters: []
+  - name: nginx
+    enabled: "{{ fail2ban_nginx_enabled }}"
+    jails: "{{ fail2ban_nginx_jails }}"
+    filters: []
+  - name: scanner
+    enabled: "{{ fail2ban_scanner_enabled }}"
+    jails: "{{ fail2ban_scanner_jails }}"
+    filters:
+      - nginx-scanner.conf
+  - name: php
+    enabled: "{{ fail2ban_php_enabled }}"
+    jails: "{{ fail2ban_php_jails }}"
+    filters: []
+  - name: wordpress
+    enabled: "{{ fail2ban_wordpress_enabled }}"
+    jails: "{{ fail2ban_wordpress_jails }}"
+    filters:
+      - wordpress-probe.conf
+  - name: custom
+    enabled: "{{ fail2ban_custom_jails | length > 0 }}"
+    jails: "{{ fail2ban_custom_jails }}"
+    filters: []

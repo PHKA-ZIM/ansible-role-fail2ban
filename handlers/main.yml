@@ -1,0 +1,14 @@
+---
+- name: Test fail2ban configuration
+  become: true
+  ansible.builtin.command:
+    cmd: "{{ fail2ban_client_bin }} --test"
+  changed_when: false
+  listen: reload fail2ban
+
+- name: Reload fail2ban service
+  become: true
+  ansible.builtin.service:
+    name: fail2ban
+    state: reloaded
+  listen: reload fail2ban

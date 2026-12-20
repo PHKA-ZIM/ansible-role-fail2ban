@@ -1,0 +1,9 @@
+---
+- name: Ensure that packages are uninstalled
+  become: true
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    autoremove: "{{ fail2ban_autoremove }}"
+    purge: "{{ fail2ban_purge }}"
+    state: absent
+  loop: "{{ fail2ban_packages }}"
