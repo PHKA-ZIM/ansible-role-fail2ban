@@ -38,7 +38,7 @@ fail2ban_recidive_enabled: true
 fail2ban_recidive_jails:
   recidive:
     enabled: true
-    logpath: /var/log/fail2ban.log
+    logpath: "{{ fail2ban_log_file }}"
     backend: auto
     banaction: "%(banaction_allports)s"
     bantime: 1w

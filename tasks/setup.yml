@@ -23,6 +23,18 @@
       fail2ban_banaction is set to ufw, but ufw is not installed or not active.
       Bans would have no effect. Enable ufw first or set fail2ban_ufw_check to false.
 
+# fail2ban creates its log only on first start, recidive needs it before
+- name: Ensure that fail2ban log file exists
+  become: true
+  ansible.builtin.file:
+    path: "{{ fail2ban_log_file }}"
+    state: touch
+    owner: root
+    group: adm
+    mode: "0640"
+    access_time: preserve
+    modification_time: preserve
+
 - name: Collect log paths of enabled jails
   ansible.builtin.set_fact:
     fail2ban_file_jails: >-

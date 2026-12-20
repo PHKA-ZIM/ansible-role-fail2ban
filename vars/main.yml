@@ -6,6 +6,7 @@ fail2ban_packages:
 fail2ban_config_path: /etc/fail2ban
 fail2ban_client_bin: /usr/bin/fail2ban-client
 fail2ban_ufw_bin: /usr/sbin/ufw
+fail2ban_log_file: /var/log/fail2ban.log
 
 fail2ban_jail_sets:
   - name: sshd
