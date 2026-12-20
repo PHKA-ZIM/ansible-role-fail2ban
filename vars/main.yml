@@ -26,6 +26,11 @@ fail2ban_jail_sets:
     jails: "{{ fail2ban_scanner_jails }}"
     filters:
       - nginx-scanner.conf
+  - name: proxy
+    enabled: "{{ fail2ban_proxy_enabled }}"
+    jails: "{{ fail2ban_proxy_jails }}"
+    filters:
+      - nginx-proxy.conf
   - name: php
     enabled: "{{ fail2ban_php_enabled }}"
     jails: "{{ fail2ban_php_jails }}"

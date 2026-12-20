@@ -47,7 +47,8 @@ Each set is written to its own file in `/etc/fail2ban/jail.d/` and can be switch
 | sshd | `fail2ban_sshd_enabled` | sshd | default |
 | recidive | `fail2ban_recidive_enabled` | recidive (repeat offenders, all ports) | 1w |
 | nginx | `fail2ban_nginx_enabled` | nginx-http-auth, nginx-bad-request, nginx-botsearch, nginx-limit-req (off), nginx-forbidden (off) | default, botsearch 10h |
-| scanner | `fail2ban_scanner_enabled` | nginx-scanner (own filter: hidden files, backups, web shells, path traversal) | 10h on first request |
+| scanner | `fail2ban_scanner_enabled` | nginx-scanner (own filter: hidden files, backups, web shells, router/VoIP probes, path traversal, shellshock/log4shell injection, scanner user agents) | 10h on first request |
+| proxy | `fail2ban_proxy_enabled` | nginx-proxy (own filter: open proxy attempts with absolute URL or CONNECT) | 10h on first request |
 | php | `fail2ban_php_enabled` | php-url-fopen | 10h on first request |
 | wordpress | `fail2ban_wordpress_enabled` | wordpress-probe (own filter, only for hosts without WordPress) | 10h on first request |
 | custom | `fail2ban_custom_jails` | own jails | - |

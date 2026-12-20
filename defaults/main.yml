@@ -79,11 +79,24 @@ fail2ban_nginx_jails:
     backend: auto
     logpath: "{{ fail2ban_nginx_error_logs }}"
 
-# Generic vulnerability scans: hidden files, backups, web shells, path traversal
+# Vulnerability scans: hidden files, backups, web shells, router probes,
+# path traversal, command injection, scanner user agents
 # (jail.d/ansible-scanner.local, filter.d/nginx-scanner.conf)
 fail2ban_scanner_enabled: true
 fail2ban_scanner_jails:
   nginx-scanner:
+    enabled: true
+    port: http,https
+    backend: auto
+    logpath: "{{ fail2ban_nginx_access_logs }}"
+    maxretry: 1
+    bantime: "{{ fail2ban_bantime_malicious }}"
+
+# Open proxy attempts: absolute URLs or CONNECT in the request line
+# (jail.d/ansible-proxy.local, filter.d/nginx-proxy.conf)
+fail2ban_proxy_enabled: true
+fail2ban_proxy_jails:
+  nginx-proxy:
     enabled: true
     port: http,https
     backend: auto
