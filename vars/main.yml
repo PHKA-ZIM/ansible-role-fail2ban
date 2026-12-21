@@ -7,6 +7,9 @@ fail2ban_config_path: /etc/fail2ban
 fail2ban_client_bin: /usr/bin/fail2ban-client
 fail2ban_ufw_bin: /usr/sbin/ufw
 fail2ban_log_file: /var/log/fail2ban.log
+fail2ban_nginx_ban_dir: /etc/nginx/fail2ban
+fail2ban_nginx_conf_file: /etc/nginx/conf.d/fail2ban.conf
+fail2ban_nginx_snippet_file: /etc/nginx/snippets/fail2ban.conf
 
 fail2ban_jail_sets:
   - name: sshd

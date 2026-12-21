@@ -59,6 +59,29 @@ Single values of a jail are changed by overriding the whole dict of its set, e.g
 - Every enabled jail needs at least one existing log file, otherwise fail2ban does not start. The role checks this before writing the config and fails with the names of the affected jails.
 - With ufw a banned ip is blocked on all ports, not only on the port of the jail.
 
+## Behind a load balancer
+
+Behind a load balancer or WAF the firewall only sees the load balancer, so ufw cannot block clients. Use the nginx ban action for all web jails, sshd and recidive stay on ufw:
+
+```
+fail2ban_web_banaction: nginx-deny
+fail2ban_ignoreip:
+  - 10.240.0.21      # load balancer / WAF
+```
+
+- Bans are written as `<ip> 1;` to `/etc/nginx/fail2ban/<jail>.conf` and nginx is reloaded. `/etc/nginx/conf.d/fail2ban.conf` reads these files into the variable `$fail2ban_banned` (geo block).
+- Every server block has to include the snippet once, it returns 403 for banned ips. It runs before all locations, so it also applies to locations with their own `allow`/`deny` rules:
+```
+server {
+    include /etc/nginx/snippets/fail2ban.conf;
+    ...
+}
+```
+- Repeat offenders (recidive, 1 week) are banned in ufw and in nginx.
+- Unban happens through fail2ban only (after bantime or `fail2ban-client unban <ip>`): the line is removed from the jail file and nginx is reloaded gracefully. Do not edit the files by hand.
+- nginx must know the client ip (real_ip module). If it is not configured yet, set `fail2ban_nginx_real_ip_from` and the role adds it to `/etc/nginx/conf.d/fail2ban.conf`.
+- Always put the load balancer into `fail2ban_ignoreip`, otherwise a request logged with its ip could block the whole site. Ips in `fail2ban_nginx_real_ip_from` are added automatically.
+
 ## Requirements
 
 - Debian

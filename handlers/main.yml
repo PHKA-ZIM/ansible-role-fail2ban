@@ -12,3 +12,17 @@
     name: fail2ban
     state: reloaded
   listen: reload fail2ban
+
+- name: Test nginx configuration
+  become: true
+  ansible.builtin.command:
+    cmd: nginx -t
+  changed_when: false
+  listen: reload nginx
+
+- name: Reload nginx service
+  become: true
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+  listen: reload nginx

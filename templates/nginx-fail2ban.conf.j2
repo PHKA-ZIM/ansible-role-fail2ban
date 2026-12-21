@@ -1,0 +1,15 @@
+# Managed by ansible
+{% if fail2ban_nginx_real_ip_from | length > 0 %}
+{% for ip in fail2ban_nginx_real_ip_from %}
+set_real_ip_from {{ ip }};
+{% endfor %}
+real_ip_header {{ fail2ban_nginx_real_ip_header }};
+real_ip_recursive on;
+
+{% endif %}
+geo $fail2ban_banned {
+    default 0;
+{% for jail_name in fail2ban_nginx_ban_jails %}
+    include {{ fail2ban_nginx_ban_dir }}/{{ jail_name }}.conf;
+{% endfor %}
+}

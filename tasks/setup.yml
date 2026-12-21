@@ -145,6 +145,98 @@
     label: "{{ item.name }}"
   notify: reload fail2ban
 
+- name: Setup nginx ban action
+  when: fail2ban_web_banaction == 'nginx-deny'
+  block:
+    - name: Collect jails with nginx ban action
+      ansible.builtin.set_fact:
+        fail2ban_nginx_ban_jails: >-
+          {%- set result = [] -%}
+          {%- for jail_set in fail2ban_jail_sets if jail_set.enabled | bool -%}
+          {%- for jail_name, jail_options in jail_set.jails.items()
+              if (jail_options.enabled | default(false) | bool)
+              and (jail_options.banaction | default('') == 'nginx-deny'
+                   or 'nginx-deny' in ([jail_options.action | default([])] | flatten)) -%}
+          {%- set _ = result.append(jail_name) -%}
+          {%- endfor -%}
+          {%- endfor -%}
+          {{ result }}
+
+    - name: Copy nginx ban action
+      become: true
+      ansible.builtin.copy:
+        src: action.d/nginx-deny.conf
+        dest: "{{ fail2ban_config_path }}/action.d/nginx-deny.conf"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: reload fail2ban
+
+    - name: Create nginx ban directory
+      become: true
+      ansible.builtin.file:
+        path: "{{ fail2ban_nginx_ban_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Ensure that ban files exist
+      become: true
+      ansible.builtin.file:
+        path: "{{ fail2ban_nginx_ban_dir }}/{{ item }}.conf"
+        state: touch
+        owner: root
+        group: root
+        mode: "0644"
+        access_time: preserve
+        modification_time: preserve
+      loop: "{{ fail2ban_nginx_ban_jails }}"
+
+    - name: Copy nginx include
+      become: true
+      ansible.builtin.template:
+        src: nginx-fail2ban.conf.j2
+        dest: "{{ fail2ban_nginx_conf_file }}"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: reload nginx
+
+    - name: Create nginx snippet directory
+      become: true
+      ansible.builtin.file:
+        path: "{{ fail2ban_nginx_snippet_file | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy nginx snippet for server blocks
+      become: true
+      ansible.builtin.copy:
+        src: nginx-snippet.conf
+        dest: "{{ fail2ban_nginx_snippet_file }}"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: reload nginx
+
+- name: Remove nginx ban action
+  when: fail2ban_web_banaction != 'nginx-deny'
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ fail2ban_nginx_conf_file }}"
+    - "{{ fail2ban_nginx_snippet_file }}"
+    - "{{ fail2ban_nginx_ban_dir }}"
+    - "{{ fail2ban_config_path }}/action.d/nginx-deny.conf"
+  notify:
+    - reload nginx
+    - reload fail2ban
+
 - name: Ensure that fail2ban is enabled and started
   become: true
   ansible.builtin.service:

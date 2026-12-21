@@ -29,3 +29,15 @@
   loop: "{{ fail2ban_jail_sets | subelements('filters') }}"
   loop_control:
     label: "{{ item.1 }}"
+
+- name: Remove nginx ban action
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ fail2ban_nginx_conf_file }}"
+    - "{{ fail2ban_nginx_snippet_file }}"
+    - "{{ fail2ban_nginx_ban_dir }}"
+    - "{{ fail2ban_config_path }}/action.d/nginx-deny.conf"
+  notify: reload nginx
